@@ -53,7 +53,7 @@ Below is the csv data
 client = OpenAI(api_key=os.environ['OPENAI_API_KEY'], organization=os.environ["ORGANISATION_ID"])
 
 
-def generate(csv_input: str, temp_file):
+def generate(csv_input: str, temp_file, config: dict):
     response = client.chat.completions.create(
         model="gpt-4o",
         messages=[
@@ -107,12 +107,28 @@ def generate(csv_input: str, temp_file):
         'x_axis_monthly_display': 'trailing_twelve_months'
     }
 
+    if 'setup' in config and 'db_config_url' in config.get('setup'):
+        wbr_setup_config['db_config_url'] = config.get('setup').get('db_config_url')
+
     configs['setup'] = wbr_setup_config
+
+    # Add a placeholder for data_sources
+    data_sources_placeholder = [
+        {
+            "name": "my_database_source",
+            "connection_name": "NameOfYourConnectionInConnectionsYAML",
+            "date_column": "your_date_column_from_query",
+            "query": "# Write your SQL query here, ensuring it returns 'your_date_column_from_query'\n# Example: SELECT date_col as your_date_column_from_query, metric1, metric2 FROM your_table;"
+        }
+    ]
+    configs['data_sources'] = config.get("data_sources") if "data_sources" in config else data_sources_placeholder
 
     metric_config_dict = {}
 
     for metric, agg in agg_dict.copy().items():
         metric_config_dict[metric] = {'column': metric, 'aggf': agg}
+        # Add a comment that user needs to verify this column exists in query output
+        metric_config_dict[metric]['comment'] = f"Ensure '{metric}' is a column in your data_sources query output."
 
     configs['metrics'] = metric_config_dict
 
@@ -130,7 +146,8 @@ def generate(csv_input: str, temp_file):
             'ui_type': '6_12Graph',
             'title': metric,
             'y_scaling': wbr_scale,
-            'metrics': get_metric_block(metric, target)
+            'metrics': get_metric_block(metric, target),
+            'comment_scaling': "y_scaling is based on uploaded CSV, adjust if incorrect.",
         }
 
         deck_config_dict['block'] = block_config

@@ -10,9 +10,9 @@ setup(
     packages=find_packages(),
     long_description=open('README.md').read(),
     install_requires=[
-        'openai==1.30.1',
-        'langchain==0.1.17',
-        'setuptools~=69.2.0',
-        'PyYAML~=6.0.1'
+        'openai==2.7.1',
+        'langchain==1.0.5',
+        'setuptools~=80.9.0',
+        'PyYAML~=6.0.3'
     ]
 )
